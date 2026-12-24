@@ -1,4 +1,4 @@
-# Adapted from vit-pytorch
+# From vit-pytorch
 # Original repository: https://github.com/lucidrains/vit-pytorch
 # Original author: Phil Wang
 # Original license: MIT

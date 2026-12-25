@@ -46,6 +46,8 @@ class LoRAAdapter(Module):
 class AttentionAdapters(Module):
     def __init__(self, dim, inner_dim, rank = 8, alpha = 16.0, dropout = 0.0):
         super().__init__()
+        # Per-loop attention pre-normalization parameters.
+        self.norm = nn.LayerNorm(dim)
         # Per-loop LoRA on the shared query, key and value projections.
         self.to_q = LoRAAdapter(dim, inner_dim, rank = rank, alpha = alpha, dropout = dropout)
         self.to_k = LoRAAdapter(dim, inner_dim, rank = rank, alpha = alpha, dropout = dropout)
@@ -56,6 +58,8 @@ class AttentionAdapters(Module):
 class FeedForwardAdapters(Module):
     def __init__(self, dim, hidden_dim, rank = 8, alpha = 16.0, dropout = 0.0):
         super().__init__()
+        # Per-loop feed-forward pre-normalization parameters.
+        self.norm = nn.LayerNorm(dim)
         # Per-loop LoRA on both shared feed-forward linear layers.
         self.fc1 = LoRAAdapter(dim, hidden_dim, rank = rank, alpha = alpha, dropout = dropout)
         self.fc2 = LoRAAdapter(hidden_dim, dim, rank = rank, alpha = alpha, dropout = dropout)
@@ -71,7 +75,6 @@ class LoopAdapters(Module):
 class LoopedFeedForward(Module):
     def __init__(self, dim, hidden_dim, dropout = 0.):
         super().__init__()
-        self.norm = nn.LayerNorm(dim)
         self.fc1 = nn.Linear(dim, hidden_dim)
         self.act = nn.GELU()
         self.dropout1 = nn.Dropout(dropout)
@@ -79,7 +82,7 @@ class LoopedFeedForward(Module):
         self.dropout2 = nn.Dropout(dropout)
 
     def forward(self, x, adapters):
-        x = self.norm(x)
+        x = adapters.norm(x)
         x = self.fc1(x) + adapters.fc1(x)
         x = self.dropout1(self.act(x))
         x = self.fc2(x) + adapters.fc2(x)
@@ -95,8 +98,6 @@ class LoopedAttention(Module):
         self.scale = dim_head ** -0.5
         self.inner_dim = inner_dim
 
-        self.norm = nn.LayerNorm(dim)
-
         self.attend = nn.Softmax(dim = -1)
         self.dropout = nn.Dropout(dropout)
 
@@ -106,7 +107,7 @@ class LoopedAttention(Module):
         self.out_dropout = nn.Dropout(dropout) if project_out else nn.Identity()
 
     def forward(self, x, adapters):
-        x = self.norm(x)
+        x = adapters.norm(x)
 
         q, k, v = self.to_qkv(x).chunk(3, dim = -1)
 
@@ -132,8 +133,9 @@ class LoopedAttention(Module):
 class LoopedTransformer(Module):
     """One shared Attention + one shared FeedForward, looped depth times.
 
-    Each loop has distinct LoRA adapters for query/key/value projections,
-    attention output projection, and both feed-forward layers.
+    Each loop has distinct pre-LayerNorm parameters and LoRA adapters for
+    query/key/value projections, attention output projection, and both
+    feed-forward layers.
     """
 
     def __init__(self, dim, depth, heads, dim_head, mlp_dim, dropout = 0.,

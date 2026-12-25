@@ -3,9 +3,9 @@
 Train the looped Vision Transformer from vit_looped.py on archive/.
 
 The model shares one Attention base and one FeedForward base across `depth`
-loop iterations. Each loop gets its own low-rank adapters for attention
-(query, key, value projections and to_out) and feed-forward (fc1 and fc2).
-The final mlp_head has no adapter.
+loop iterations. Each loop gets its own pre-LayerNorm parameters and low-rank
+adapters for attention (query, key, value projections and to_out) and
+feed-forward (fc1 and fc2). The final mlp_head has no adapter.
 """
 
 from __future__ import annotations

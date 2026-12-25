@@ -68,7 +68,7 @@ pip install torch torchvision einops pillow tqdm
 ```bash
 python3 train.py \
   --data-dir archive \
-  --output-dir experiments/vit_baseline_5ep \
+  --output-dir experiments/vit_baseline_20ep \
   --num-workers 16 \
   --image-size 64 \
   --patch-size 8 \
@@ -77,7 +77,7 @@ python3 train.py \
   --heads 3 \
   --dim-head 64 \
   --mlp-dim 768 \
-  --epochs 5 \
+  --epochs 20 \
   --batch-size 128 \
   --lr 5e-4 \
   --weight-decay 0.05 \
@@ -93,7 +93,7 @@ python3 train.py \
 ```bash
 python3 train_looped.py \
   --data-dir archive \
-  --output-dir experiments/vit_looped_5ep \
+  --output-dir experiments/vit_looped_20ep \
   --num-workers 16 \
   --image-size 64 \
   --patch-size 8 \
@@ -102,7 +102,7 @@ python3 train_looped.py \
   --heads 3 \
   --dim-head 64 \
   --mlp-dim 768 \
-  --epochs 5 \
+  --epochs 20 \
   --batch-size 128 \
   --lr 5e-4 \
   --weight-decay 0.05 \
@@ -139,22 +139,47 @@ The looped model uses approximately **84.3% fewer parameters** than the baseline
 
 ## Results
 
-5 epochs on `archive/` (130,000 training images, 5,000 validation images), single seed `42`, same hyperparameters for both models:
+20 epochs on `archive/` (130,000 training images, 5,000 validation images), single seed `42`, same hyperparameters for both models:
 
 | Epoch | Baseline train acc | Baseline val top-1 | Baseline val top-5 | Looped train acc | Looped val top-1 | Looped val top-5 |
 |---:|---:|---:|---:|---:|---:|---:|
 | 1 | 7.95% | 15.26% | 40.28% | 6.73% | 13.06% | 35.06% |
-| 2 | 18.13% | 22.94% | 51.32% | 15.63% | 20.66% | 46.88% |
-| 3 | 24.97% | 28.24% | 57.56% | 21.98% | 25.58% | 53.28% |
-| 4 | 30.17% | 32.56% | 62.80% | 26.69% | 29.10% | 57.96% |
-| 5 | 33.33% | 33.80% | 64.18% | 29.35% | 30.44% | 59.76% |
+| 2 | 18.01% | 22.66% | 50.96% | 15.52% | 20.22% | 46.36% |
+| 3 | 23.89% | 25.58% | 55.78% | 21.23% | 24.00% | 51.84% |
+| 4 | 27.74% | 29.50% | 59.24% | 25.21% | 27.26% | 56.06% |
+| 5 | 30.77% | 33.50% | 63.04% | 28.29% | 30.08% | 59.78% |
+| 6 | 33.86% | 34.96% | 65.70% | 31.22% | 32.84% | 63.46% |
+| 7 | 36.49% | 37.62% | 68.16% | 33.26% | 34.08% | 64.52% |
+| 8 | 39.31% | 39.98% | 70.66% | 35.57% | 36.10% | 67.22% |
+| 9 | 41.68% | 42.76% | 71.98% | 37.52% | 38.74% | 68.32% |
+| 10 | 44.13% | 44.02% | 74.02% | 39.64% | 39.84% | 70.44% |
+| 11 | 46.32% | 45.04% | 75.08% | 41.08% | 41.20% | 71.02% |
+| 12 | 48.25% | 47.06% | 75.52% | 42.64% | 42.60% | 71.82% |
+| 13 | 50.27% | 48.04% | 76.66% | 44.05% | 43.26% | 72.72% |
+| 14 | 51.95% | 49.30% | 77.72% | 45.40% | 44.26% | 73.72% |
+| 15 | 53.34% | 50.24% | 78.22% | 46.33% | 44.74% | 74.38% |
+| 16 | 54.72% | 50.96% | 78.84% | 47.26% | 46.10% | 74.80% |
+| 17 | 55.66% | 51.52% | 79.28% | 48.19% | 46.48% | 75.40% |
+| 18 | 56.42% | 51.84% | 79.46% | 48.70% | 46.64% | 75.44% |
+| 19 | 56.91% | 52.34% | 79.34% | 48.92% | 46.94% | 75.40% |
+| 20 | 57.22% | 52.14% | 79.48% | 49.05% | 46.92% | 75.44% |
 
-Best validation top-1 after 5 epochs:
+| Metric | Baseline ViT | Looped ViT |
+|---|---:|---:|
+| Parameters | 5.40M | 0.85M |
+| Best val top-1 | **52.34%** (epoch 19) | **46.94%** (epoch 19) |
+| Final val top-1 | 52.14% | 46.92% |
+| Final val top-5 | 79.48% | 75.44% |
+| Final train accuracy | 57.22% | 49.05% |
+| Final train loss | 2.1468 | 2.4406 |
+| Final val loss | 1.8441 | 2.0718 |
 
-- Baseline ViT: **33.80%**
-- Looped ViT: **30.44%**
+### Conclusion
 
-Both models were still improving at epoch 5. These results are from a single seed and a short low-resolution run (`64×64`), so they should be treated as an initial comparison rather than a definitive benchmark.
+- The validation top-1 gap was about 3.4 percentage points at epoch 5, grew to 5.4 points by epoch 19, and ended at 5.2 points at epoch 20.
+- Both models were still improving slowly at epoch 20, but the looped model did not close the gap.
+- The looped model also has lower training accuracy (49.05% vs 57.22%), suggesting a capacity/underfitting gap rather than a generalization gap.
+- These results are from a single seed at `64×64`; the looped model uses approximately 84.3% fewer parameters than the baseline.
 
 
 ## Notes
